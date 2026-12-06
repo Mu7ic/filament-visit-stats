@@ -22,7 +22,8 @@ Supports Filament 5, Laravel 12 and 13 on PHP 8.2 or newer.
   anonymous visitor hash. The hash key is random and lives for one day, so a hash cannot be linked
   to a person or to the same visitor on another day.
 - **Bots are left out.** Crawlers, link previews, uptime monitors and scripts are filtered out,
-  including GoogleOther and browser prefetch requests that do not call themselves bots.
+  including GoogleOther and browser prefetch requests that do not call themselves bots. Bots that
+  pretend to be a browser are stopped by [script confirmation](#bots-that-pretend-to-be-a-browser).
 - **No slowdown.** The view is recorded after the response is sent, and a counter error never
   breaks a page.
 - **Ready-made widgets.** One `->plugin()` call adds four widgets to the panel dashboard.
@@ -67,6 +68,42 @@ scripts, prefetch requests, errors, non-HTML responses and the `ignored_routes` 
 VisitTracker::ignoreRequestsUsing(fn (Request $request): bool => $request->user()?->is_admin === true);
 ```
 
+## Bots that pretend to be a browser
+
+Some bots call themselves a regular Chrome or Safari, so the user agent does not give them away.
+The package stops them in two steps.
+
+**Browser headers.** A request is counted only if it carries the headers a browser adds on its
+own: `Accept-Language` and, over HTTPS, `Sec-Fetch-Mode: navigate` with `Sec-Fetch-Dest: document`.
+Scripts that only borrow a browser's name rarely send them. The check is on by default; turn it off
+with `require_browser_headers`.
+
+**Script confirmation.** A bot can copy the headers too. For that, switch to `script` mode: a view
+is counted only once the visitor scrolls, moves the pointer, touches the screen or presses a key.
+
+```dotenv
+VISIT_STATS_CONFIRM=script
+```
+
+Add the directive to your layout before `</body>`:
+
+```blade
+@visitStats
+```
+
+It prints one `<script defer>` tag of about a kilobyte. The script sets no cookies and stores
+nothing in the browser. Pages that are not counted (errors, admin visits, ignored routes) get no
+tag. The `RecordVisit` middleware records nothing in this mode and can stay in place.
+
+Things to know:
+
+- a visitor who opens a page and leaves without touching it is not counted. To also count people
+  who only read the first screen, set `script.count_after_seconds`, for example to `15`;
+- visitors with JavaScript turned off are not counted;
+- with a Content Security Policy the tag gets the nonce from `Vite::useCspNonce()`. The script
+  reports to `/visit-stats/view` on the same domain, so `connect-src 'self'` is enough;
+- search engines see the site as before: the mode only changes what is counted.
+
 ## Configuration
 
 Publish with `php artisan vendor:publish --tag=visit-stats-config`.
@@ -74,6 +111,10 @@ Publish with `php artisan vendor:publish --tag=visit-stats-config`.
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `timezone` | app time zone | time zone for days, or `VISIT_STATS_TIMEZONE` |
+| `confirm` | `server` | `server` counts a view when the page is served, `script` waits for the page script; or `VISIT_STATS_CONFIRM` |
+| `require_browser_headers` | `true` | count only requests that carry browser headers |
+| `script.prefix` | `visit-stats` | URL prefix of the script and its reporting address |
+| `script.count_after_seconds` | `null` | seconds after which an idle visitor is counted |
 | `keep_visitor_days` | `90` | days to keep anonymous visitor hashes |
 | `tables` | `visit_stats_*` | table names |
 | `ignored_routes`, `ignored_paths` | `[]` | `Str::is()` patterns that are not counted |
