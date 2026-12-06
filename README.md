@@ -6,6 +6,8 @@
 
 [English version](README.en.md)
 
+<p class="filament-hidden"><img src="https://raw.githubusercontent.com/Mu7ic/filament-visit-stats/main/art/cover.jpg" alt="Виджеты статистики посещений на главной панели Filament"></p>
+
 Плагин для Filament 5, который считает посещаемость сайта своими силами и показывает её на главной
 странице админки: посетителей и просмотры за сегодня, 7 и 30 дней, график по дням, популярные
 страницы и источники переходов.

@@ -6,6 +6,8 @@
 
 [Русская версия](README.md)
 
+<p class="filament-hidden"><img src="https://raw.githubusercontent.com/Mu7ic/filament-visit-stats/main/art/cover.jpg" alt="Visit statistics widgets on a Filament dashboard"></p>
+
 A Filament 5 plugin that counts your site's traffic itself and shows it on the panel dashboard:
 visitors and page views for today, 7 and 30 days, a daily chart, top pages and traffic sources.
 
